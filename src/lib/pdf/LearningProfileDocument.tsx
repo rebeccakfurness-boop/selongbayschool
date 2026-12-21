@@ -20,11 +20,13 @@ export interface LearningProfileSubjectData {
   achievement: Achievement | null;
   effort: Effort | null;
   teacher_comment: string | null;
+  teacher_name: string | null;
 }
 
 export interface LearningProfileData {
   term_label: string;
   grade_label: string | null;
+  homeroom_teacher_name: string | null;
   general_comment: string | null;
   whole_days_absent: string | null;
   partial_days_absent: string | null;
@@ -35,6 +37,8 @@ export interface LearningProfileData {
   works_well_independently: SocialRating | null;
   shows_initiative_enthusiasm: SocialRating | null;
   helps_encourages_others: SocialRating | null;
+  principal_name: string | null;
+  principal_signature_data_url: string | null;
 }
 
 // The header and footer are both absolutely positioned bands, repeated on every page via
@@ -122,6 +126,11 @@ const styles = StyleSheet.create({
   subjectTeacherRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5, paddingHorizontal: 2 },
   subjectTeacherLabel: { fontSize: 7.5, color: BRAND_COLORS.inkSoft, textTransform: 'uppercase', letterSpacing: 0.3 },
   subjectTeacherLine: { flex: 1, maxWidth: 220, borderBottomWidth: 1, borderBottomColor: BRAND_COLORS.sand, height: 12 },
+  subjectTeacherName: { fontSize: 9, fontWeight: 700 },
+  // Typed-in text sits where a blank hand-written line used to -- same slot, just filled in rather
+  // than left for a printed copy to be signed by hand.
+  filledNameLine: { flex: 1, fontSize: 11, fontWeight: 700, paddingBottom: 4 },
+  signatureImage: { width: 140, height: 40, objectFit: 'contain' },
   principalBox: {
     borderWidth: 1,
     borderColor: BRAND_COLORS.orange,
@@ -189,7 +198,7 @@ function ScaleLegend() {
   );
 }
 
-function SignatureSection() {
+function SignatureSection({ profile }: { profile: LearningProfileData }) {
   return (
     <View wrap={false}>
       <Text style={styles.sectionTitle}>Signatures</Text>
@@ -198,7 +207,11 @@ function SignatureSection() {
         <Text style={styles.infoLabel}>Homeroom Teacher</Text>
         <View style={styles.signatureRow}>
           <View style={{ flex: 1 }}>
-            <View style={styles.signatureLine} />
+            {profile.homeroom_teacher_name ? (
+              <Text style={styles.filledNameLine}>{profile.homeroom_teacher_name}</Text>
+            ) : (
+              <View style={styles.signatureLine} />
+            )}
             <Text style={styles.signatureCaption}>Name</Text>
           </View>
           <View style={{ flex: 1 }}>
@@ -214,11 +227,17 @@ function SignatureSection() {
 
       <View style={styles.principalBox}>
         <Text style={styles.infoLabel}>Approved by</Text>
-        <Text style={styles.principalName}>Ms Indhira Dewi</Text>
+        {/* profile.principal_name falls back to the original hardcoded name for reports approved
+            before this feature existed, which have no stored principal_name of their own. */}
+        <Text style={styles.principalName}>{profile.principal_name || 'Ms Indhira Dewi'}</Text>
         <Text style={styles.principalTitle}>Principal, Selong Bay School</Text>
         <View style={styles.signatureRow}>
           <View style={{ flex: 1 }}>
-            <View style={styles.signatureLine} />
+            {profile.principal_signature_data_url ? (
+              <Image src={profile.principal_signature_data_url} style={styles.signatureImage} />
+            ) : (
+              <View style={styles.signatureLine} />
+            )}
             <Text style={styles.signatureCaption}>Signature</Text>
           </View>
           <View>
@@ -312,7 +331,7 @@ export function LearningProfileDocument({
             </>
           )}
 
-          <SignatureSection />
+          <SignatureSection profile={profile} />
         </View>
         <Footer />
       </Page>
@@ -339,7 +358,11 @@ export function LearningProfileDocument({
                     )}
                     <View style={styles.subjectTeacherRow}>
                       <Text style={styles.subjectTeacherLabel}>Teacher</Text>
-                      <View style={styles.subjectTeacherLine} />
+                      {row.teacher_name ? (
+                        <Text style={styles.subjectTeacherName}>{row.teacher_name}</Text>
+                      ) : (
+                        <View style={styles.subjectTeacherLine} />
+                      )}
                     </View>
                   </View>
                 ))}

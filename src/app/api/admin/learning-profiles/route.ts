@@ -39,13 +39,13 @@ export async function POST(req: NextRequest) {
       INSERT INTO learning_profiles (
         child_id, term_label, grade_label, general_comment, whole_days_absent, partial_days_absent,
         extra_activities, positive_attitude, respects_rights_of_others, respects_class_school_rules,
-        works_well_independently, shows_initiative_enthusiasm, helps_encourages_others, created_by
+        works_well_independently, shows_initiative_enthusiasm, helps_encourages_others, homeroom_teacher_name, created_by
       ) VALUES (
         ${childId}, ${d.termLabel}, ${d.gradeLabel ?? null}, ${d.generalComment ?? null},
         ${d.wholeDaysAbsent ?? null}, ${d.partialDaysAbsent ?? null}, ${d.extraActivities ?? null},
         ${d.positiveAttitude ?? null}, ${d.respectsRightsOfOthers ?? null}, ${d.respectsClassSchoolRules ?? null},
         ${d.worksWellIndependently ?? null}, ${d.showsInitiativeEnthusiasm ?? null}, ${d.helpsEncouragesOthers ?? null},
-        ${staff.adminUserId}
+        ${d.homeroomTeacherName ?? null}, ${staff.adminUserId}
       )
       RETURNING id
     `;
@@ -54,8 +54,8 @@ export async function POST(req: NextRequest) {
     let sortOrder = 0;
     for (const subject of d.subjects) {
       await sql`
-        INSERT INTO learning_profile_subjects (learning_profile_id, subject_area, sub_subject, achievement, effort, teacher_comment, sort_order)
-        VALUES (${profileId}, ${subject.subjectArea}, ${subject.subSubject ?? null}, ${subject.achievement ?? null}, ${subject.effort ?? null}, ${subject.teacherComment ?? null}, ${sortOrder})
+        INSERT INTO learning_profile_subjects (learning_profile_id, subject_area, sub_subject, achievement, effort, teacher_comment, teacher_name, sort_order)
+        VALUES (${profileId}, ${subject.subjectArea}, ${subject.subSubject ?? null}, ${subject.achievement ?? null}, ${subject.effort ?? null}, ${subject.teacherComment ?? null}, ${subject.teacherName ?? null}, ${sortOrder})
       `;
       sortOrder++;
     }

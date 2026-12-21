@@ -17,11 +17,17 @@ export default async function NewLearningProfilePage({ params }: { params: Promi
   if (!child) notFound();
   if (!(await canAccessClass(staff, child.class_name as string | null))) notFound();
 
+  const admins = (await sql`
+    SELECT COALESCE(display_name, email) AS name FROM admin_users WHERE id = ${staff.adminUserId}
+  `) as unknown as { name: string }[];
+
+  const initial = { ...emptyLearningProfileForm, homeroomTeacherName: admins[0]?.name ?? '' };
+
   return (
     <section>
       <h1 className="font-display text-2xl font-semibold text-ink">New term report: {child.child_full_name as string}</h1>
       <div className="mt-6">
-        <LearningProfileForm childId={childId} initial={emptyLearningProfileForm} />
+        <LearningProfileForm childId={childId} initial={initial} />
       </div>
     </section>
   );

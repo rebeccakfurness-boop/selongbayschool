@@ -12,21 +12,23 @@ interface SubjectFormRow {
   achievement: string;
   effort: string;
   teacherComment: string;
+  teacherName: string;
 }
 
 const DEFAULT_SUBJECTS: SubjectFormRow[] = [
-  { subjectArea: 'English', subSubject: '', achievement: '', effort: '', teacherComment: '' },
-  { subjectArea: 'Mathematics', subSubject: '', achievement: '', effort: '', teacherComment: '' },
-  { subjectArea: 'Science and Technology', subSubject: '', achievement: '', effort: '', teacherComment: '' },
-  { subjectArea: 'Human Society and its Environment', subSubject: '', achievement: '', effort: '', teacherComment: '' },
-  { subjectArea: 'Personal Development, Health and PE', subSubject: '', achievement: '', effort: '', teacherComment: '' },
-  { subjectArea: 'Creative Arts', subSubject: '', achievement: '', effort: '', teacherComment: '' },
+  { subjectArea: 'English', subSubject: '', achievement: '', effort: '', teacherComment: '', teacherName: '' },
+  { subjectArea: 'Mathematics', subSubject: '', achievement: '', effort: '', teacherComment: '', teacherName: '' },
+  { subjectArea: 'Science and Technology', subSubject: '', achievement: '', effort: '', teacherComment: '', teacherName: '' },
+  { subjectArea: 'Human Society and its Environment', subSubject: '', achievement: '', effort: '', teacherComment: '', teacherName: '' },
+  { subjectArea: 'Personal Development, Health and PE', subSubject: '', achievement: '', effort: '', teacherComment: '', teacherName: '' },
+  { subjectArea: 'Creative Arts', subSubject: '', achievement: '', effort: '', teacherComment: '', teacherName: '' },
 ];
 
 export interface LearningProfileFormData {
   id?: number;
   termLabel: string;
   gradeLabel: string;
+  homeroomTeacherName: string;
   generalComment: string;
   wholeDaysAbsent: string;
   partialDaysAbsent: string;
@@ -43,6 +45,7 @@ export interface LearningProfileFormData {
 export const emptyLearningProfileForm: LearningProfileFormData = {
   termLabel: '',
   gradeLabel: '',
+  homeroomTeacherName: '',
   generalComment: '',
   wholeDaysAbsent: '',
   partialDaysAbsent: '',
@@ -82,7 +85,7 @@ export default function LearningProfileForm({
   function addSubject() {
     setForm((prev) => ({
       ...prev,
-      subjects: [...prev.subjects, { subjectArea: '', subSubject: '', achievement: '', effort: '', teacherComment: '' }],
+      subjects: [...prev.subjects, { subjectArea: '', subSubject: '', achievement: '', effort: '', teacherComment: '', teacherName: '' }],
     }));
   }
 
@@ -96,6 +99,7 @@ export default function LearningProfileForm({
     const payload = {
       termLabel: form.termLabel,
       gradeLabel: form.gradeLabel || null,
+      homeroomTeacherName: form.homeroomTeacherName || null,
       generalComment: form.generalComment || null,
       wholeDaysAbsent: form.wholeDaysAbsent || null,
       partialDaysAbsent: form.partialDaysAbsent || null,
@@ -114,6 +118,7 @@ export default function LearningProfileForm({
           achievement: s.achievement || null,
           effort: s.effort || null,
           teacherComment: s.teacherComment || null,
+          teacherName: s.teacherName || null,
         })),
     };
 
@@ -145,6 +150,14 @@ export default function LearningProfileForm({
           </Field>
           <Field label="Grade" htmlFor="lp-grade">
             <TextInput id="lp-grade" value={form.gradeLabel} onChange={(e) => set('gradeLabel', e.target.value)} placeholder="e.g. Grade 5 – Year 5" />
+          </Field>
+          <Field label="Homeroom teacher" htmlFor="lp-homeroom-teacher">
+            <TextInput
+              id="lp-homeroom-teacher"
+              value={form.homeroomTeacherName}
+              onChange={(e) => set('homeroomTeacherName', e.target.value)}
+              placeholder="e.g. Ms Putri Ananda"
+            />
           </Field>
         </div>
         <div className="mt-4">
@@ -233,6 +246,11 @@ export default function LearningProfileForm({
               <div className="mt-3">
                 <Field label="Teacher comment" htmlFor={`subj-comment-${i}`}>
                   <TextArea id={`subj-comment-${i}`} rows={2} value={subject.teacherComment} onChange={(e) => setSubject(i, 'teacherComment', e.target.value)} />
+                </Field>
+              </div>
+              <div className="mt-3 sm:w-64">
+                <Field label="Teacher" htmlFor={`subj-teacher-${i}`}>
+                  <TextInput id={`subj-teacher-${i}`} value={subject.teacherName} onChange={(e) => setSubject(i, 'teacherName', e.target.value)} placeholder="e.g. Mr Dwi Hartono" />
                 </Field>
               </div>
               <button type="button" onClick={() => removeSubject(i)} className="mt-2 text-xs font-semibold text-orange-deep hover:underline">

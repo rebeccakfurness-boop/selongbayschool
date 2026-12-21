@@ -54,6 +54,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         works_well_independently = ${d.worksWellIndependently ?? null},
         shows_initiative_enthusiasm = ${d.showsInitiativeEnthusiasm ?? null},
         helps_encourages_others = ${d.helpsEncouragesOthers ?? null},
+        homeroom_teacher_name = ${d.homeroomTeacherName ?? null},
         updated_at = now()
       WHERE id = ${id}
     `;
@@ -62,8 +63,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     let sortOrder = 0;
     for (const subject of d.subjects) {
       await sql`
-        INSERT INTO learning_profile_subjects (learning_profile_id, subject_area, sub_subject, achievement, effort, teacher_comment, sort_order)
-        VALUES (${id}, ${subject.subjectArea}, ${subject.subSubject ?? null}, ${subject.achievement ?? null}, ${subject.effort ?? null}, ${subject.teacherComment ?? null}, ${sortOrder})
+        INSERT INTO learning_profile_subjects (learning_profile_id, subject_area, sub_subject, achievement, effort, teacher_comment, teacher_name, sort_order)
+        VALUES (${id}, ${subject.subjectArea}, ${subject.subSubject ?? null}, ${subject.achievement ?? null}, ${subject.effort ?? null}, ${subject.teacherComment ?? null}, ${subject.teacherName ?? null}, ${sortOrder})
       `;
       sortOrder++;
     }

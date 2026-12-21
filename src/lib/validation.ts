@@ -458,11 +458,13 @@ export const learningProfileSubjectSchema = z.object({
   achievement: z.enum(['outstanding', 'high', 'expected', 'basic', 'limited']).nullable().optional(),
   effort: z.enum(['high', 'satisfactory', 'low']).nullable().optional(),
   teacherComment: z.string().trim().max(4000).nullable().optional(),
+  teacherName: z.string().trim().max(200).nullable().optional(),
 });
 
 export const upsertLearningProfileSchema = z.object({
   termLabel: z.string().trim().min(1, 'Term is required').max(100),
   gradeLabel: z.string().trim().max(100).nullable().optional(),
+  homeroomTeacherName: z.string().trim().max(200).nullable().optional(),
   generalComment: z.string().trim().max(4000).nullable().optional(),
   wholeDaysAbsent: z.string().trim().max(200).nullable().optional(),
   partialDaysAbsent: z.string().trim().max(200).nullable().optional(),
@@ -479,6 +481,16 @@ export type UpsertLearningProfileInput = z.infer<typeof upsertLearningProfileSch
 
 export const updateLearningProfileStatusSchema = z.object({
   status: z.enum(['draft', 'approved']),
+  // Both optional: only sent the first time an admin approves a report with no stored signature
+  // yet (see /api/admin/learning-profiles/[id]/status) -- every approval after that reuses the
+  // signature already saved on the admin's own account.
+  signatureDataUrl: z
+    .string()
+    .trim()
+    .min(1)
+    .refine((v) => v.startsWith('data:image/'), { message: 'Invalid signature.' })
+    .optional(),
+  signedByName: z.string().trim().min(1).max(200).optional(),
 });
 export type UpdateLearningProfileStatusInput = z.infer<typeof updateLearningProfileStatusSchema>;
 

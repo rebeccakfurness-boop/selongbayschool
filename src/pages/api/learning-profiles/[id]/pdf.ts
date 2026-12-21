@@ -93,7 +93,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   const subjects = (await sql`
-    SELECT subject_area, sub_subject, achievement, effort, teacher_comment
+    SELECT subject_area, sub_subject, achievement, effort, teacher_comment, teacher_name
     FROM learning_profile_subjects
     WHERE learning_profile_id = ${id}
     ORDER BY sort_order

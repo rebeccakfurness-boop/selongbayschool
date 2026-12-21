@@ -56,7 +56,7 @@ let schemaReady: Promise<void> | null = null;
 /** Bump this whenever a statement is added to (or changed in) the migration body below —
  * otherwise an already-current database skips the version check and the new statement never
  * runs. This is the one manual step the fast-path below requires; there's no automatic diffing. */
-const SCHEMA_VERSION = 70;
+const SCHEMA_VERSION = 71;
 
 /** Returns the stored schema version, or null if schema_meta doesn't exist yet (first-ever run
  * on this database) or the read otherwise fails — either way, callers fall back to running the
@@ -3298,6 +3298,25 @@ export function ensureSchema(): Promise<void> {
         )
       `;
       await sql`CREATE INDEX IF NOT EXISTS idx_parent_feedback_photos_feedback ON parent_feedback_photos (feedback_id, sort_order, id)`;
+
+      // Term reports: the homeroom teacher's and each subject teacher's name, typed in by staff
+      // instead of hand-written on a printed copy (see LearningProfileForm.tsx / LearningProfileDocument.tsx).
+      await sql`ALTER TABLE learning_profiles ADD COLUMN IF NOT EXISTS homeroom_teacher_name TEXT`;
+      await sql`ALTER TABLE learning_profile_subjects ADD COLUMN IF NOT EXISTS teacher_name TEXT`;
+
+      // The Principal's electronic signature, snapshotted onto the report at the moment it's
+      // approved (same "copy the value in, don't just reference it live" convention as
+      // staff_contracts.signed_by_name/signature_data_url) -- so a report's signature stays exactly
+      // as it was signed even if the signing admin's stored signature below later changes.
+      await sql`ALTER TABLE learning_profiles ADD COLUMN IF NOT EXISTS principal_name TEXT`;
+      await sql`ALTER TABLE learning_profiles ADD COLUMN IF NOT EXISTS principal_signature_data_url TEXT`;
+
+      // An admin's own reusable signature -- captured once (the first time they approve a term
+      // report with no stored signature yet, see /api/admin/learning-profiles/[id]/status) and
+      // reused automatically on every report they approve after that, rather than redrawing a
+      // signature by hand for every single child's report every term.
+      await sql`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS signature_data_url TEXT`;
+      await sql`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS signature_name TEXT`;
 
       await setSchemaVersion(SCHEMA_VERSION);
     })();

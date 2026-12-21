@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 interface LearningProfileRow {
   term_label: string;
   grade_label: string | null;
+  homeroom_teacher_name: string | null;
   general_comment: string | null;
   whole_days_absent: string | null;
   partial_days_absent: string | null;
@@ -41,14 +42,15 @@ export default async function EditLearningProfilePage({ params }: { params: Prom
   if (!profile) notFound();
 
   const subjects = (await sql`
-    SELECT subject_area, sub_subject, achievement, effort, teacher_comment
+    SELECT subject_area, sub_subject, achievement, effort, teacher_comment, teacher_name
     FROM learning_profile_subjects WHERE learning_profile_id = ${profileId} ORDER BY sort_order
-  `) as unknown as { subject_area: string; sub_subject: string | null; achievement: string | null; effort: string | null; teacher_comment: string | null }[];
+  `) as unknown as { subject_area: string; sub_subject: string | null; achievement: string | null; effort: string | null; teacher_comment: string | null; teacher_name: string | null }[];
 
   const initial: LearningProfileFormData = {
     id: profileId,
     termLabel: profile.term_label,
     gradeLabel: profile.grade_label ?? '',
+    homeroomTeacherName: profile.homeroom_teacher_name ?? '',
     generalComment: profile.general_comment ?? '',
     wholeDaysAbsent: profile.whole_days_absent ?? '',
     partialDaysAbsent: profile.partial_days_absent ?? '',
@@ -66,6 +68,7 @@ export default async function EditLearningProfilePage({ params }: { params: Prom
           achievement: s.achievement ?? '',
           effort: s.effort ?? '',
           teacherComment: s.teacher_comment ?? '',
+          teacherName: s.teacher_name ?? '',
         }))
       : [],
   };
