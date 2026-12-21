@@ -11,6 +11,7 @@ export interface StaffRow {
   display_name: string | null;
   role: 'admin' | 'teacher';
   is_active: boolean;
+  is_super_admin: boolean;
   assigned_classes: string[];
 }
 
@@ -19,11 +20,13 @@ export default function StaffManager({ initial, classOptions }: { initial: Staff
   const [staff, setStaff] = useState(initial);
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'admin' | 'teacher'>('teacher');
+  const [isSuperAdmin, setIsSuperAdmin] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newTempPassword, setNewTempPassword] = useState<{ email: string; password: string } | null>(null);
   const [pendingClass, setPendingClass] = useState<Record<number, string>>({});
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [savingSuperAdminId, setSavingSuperAdminId] = useState<number | null>(null);
 
   async function setActive(staffId: number, isActive: boolean) {
     setError(null);
@@ -41,6 +44,26 @@ export default function StaffManager({ initial, classOptions }: { initial: Staff
     router.refresh();
   }
 
+  async function setSuperAdmin(staffId: number, nextIsSuperAdmin: boolean) {
+    setError(null);
+    setSavingSuperAdminId(staffId);
+    try {
+      const res = await fetch(`/api/admin/staff/${staffId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isSuperAdmin: nextIsSuperAdmin }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to update account');
+      setStaff((prev) => prev.map((s) => (s.id === staffId ? { ...s, is_super_admin: nextIsSuperAdmin } : s)));
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update account');
+    } finally {
+      setSavingSuperAdminId(null);
+    }
+  }
+
   async function createStaff() {
     setCreating(true);
     setError(null);
@@ -49,12 +72,15 @@ export default function StaffManager({ initial, classOptions }: { initial: Staff
       const res = await fetch('/api/admin/staff', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, role }),
+        body: JSON.stringify({ email, role, isSuperAdmin: role === 'admin' ? isSuperAdmin : undefined }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to create account');
       setNewTempPassword({ email, password: data.tempPassword });
-      setStaff((prev) => [...prev, { id: data.id, email, display_name: null, role, is_active: true, assigned_classes: [] }]);
+      setStaff((prev) => [
+        ...prev,
+        { id: data.id, email, display_name: null, role, is_active: true, is_super_admin: role === 'admin' ? isSuperAdmin : true, assigned_classes: [] },
+      ]);
       setEmail('');
       router.refresh();
     } catch (err) {
@@ -136,6 +162,12 @@ export default function StaffManager({ initial, classOptions }: { initial: Staff
             </Button>
           </div>
         </div>
+        {role === 'admin' && (
+          <label className="mt-3 flex items-center gap-2 text-sm text-ink">
+            <input type="checkbox" checked={isSuperAdmin} onChange={(e) => setIsSuperAdmin(e.target.checked)} />
+            Super admin — can also open the Budget Tracker. Uncheck this for an admin login (e.g. the Principal) that should see everything else but not the school&apos;s finances.
+          </label>
+        )}
         {error && <p className="mt-3 font-semibold text-orange-deep">{error}</p>}
         {newTempPassword && (
           <p className="mt-4 rounded-md border border-teal/30 bg-aqua/50 px-4 py-3 text-sm text-teal-deep">
@@ -152,11 +184,24 @@ export default function StaffManager({ initial, classOptions }: { initial: Staff
               <div>
                 <span className="font-semibold text-ink">{s.display_name || s.email}</span>
                 <span className="ml-2 rounded-full bg-teal/10 px-2 py-0.5 text-xs font-bold capitalize text-teal-deep">{s.role}</span>
+                {s.role === 'admin' && s.is_super_admin && (
+                  <span className="ml-2 rounded-full bg-orange/20 px-2 py-0.5 text-xs font-bold text-orange-deep">Super admin</span>
+                )}
                 {!s.is_active && (
                   <span className="ml-2 rounded-full bg-orange/20 px-2 py-0.5 text-xs font-bold text-orange-deep">Deactivated</span>
                 )}
               </div>
               <div className="flex items-center gap-3">
+                {s.role === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => setSuperAdmin(s.id, !s.is_super_admin)}
+                    disabled={savingSuperAdminId === s.id}
+                    className="text-xs font-semibold text-teal-deep hover:underline disabled:opacity-50"
+                  >
+                    {savingSuperAdminId === s.id ? 'Saving…' : s.is_super_admin ? 'Remove Budget Tracker access' : 'Grant Budget Tracker access'}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setActive(s.id, !s.is_active)}

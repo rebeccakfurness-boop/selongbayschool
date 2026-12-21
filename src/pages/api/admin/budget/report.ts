@@ -41,11 +41,12 @@ function yearBounds(yearParam: string): { start: string; end: string; label: str
   return { start: toIso(start), end: toIso(end), label: String(year) };
 }
 
-/** Admin-only, and additionally requires the Budget Tracker's own unlock (matching
- * requireBudgetUnlocked -- that App Router helper can't be reused here since it reads cookies via
- * next/headers, which isn't available in a Pages Router API route). The school operations report
- * isn't really "budget" data, but it's gated the same way since it lives on the same Reports tab
- * and the school wants it restricted to the same Principal/admin audience as the financial ones. */
+/** Admin-only, restricted to the super-admin tier specifically, and additionally requires the
+ * Budget Tracker's own unlock (matching requireBudgetUnlocked/requireSuperAdmin -- those App
+ * Router helpers can't be reused here since they read cookies via next/headers, which isn't
+ * available in a Pages Router API route). The school operations report isn't really "budget"
+ * data, but it's gated the same way since it lives on the same Reports tab and the school wants
+ * it restricted to the same Principal/super-admin audience as the financial ones. */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
     res.status(405).json({ error: 'Method not allowed.' });
@@ -53,8 +54,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   const session = await getIronSession<AdminSessionData>(req, res, await getSessionOptions());
-  if (!session.adminUserId || session.role !== 'admin') {
-    res.status(403).json({ error: 'Only admins can download budget reports.' });
+  // isSuperAdmin ?? true: same backward-compat default as getCurrentStaff -- a session from
+  // before this field existed shouldn't suddenly lose access.
+  if (!session.adminUserId || session.role !== 'admin' || !(session.isSuperAdmin ?? true)) {
+    res.status(403).json({ error: 'Only the Principal/super-admin account can download budget reports.' });
     return;
   }
   if (!session.budgetUnlocked) {

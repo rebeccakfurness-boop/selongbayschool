@@ -56,7 +56,7 @@ let schemaReady: Promise<void> | null = null;
 /** Bump this whenever a statement is added to (or changed in) the migration body below —
  * otherwise an already-current database skips the version check and the new statement never
  * runs. This is the one manual step the fast-path below requires; there's no automatic diffing. */
-const SCHEMA_VERSION = 71;
+const SCHEMA_VERSION = 72;
 
 /** Returns the stored schema version, or null if schema_meta doesn't exist yet (first-ever run
  * on this database) or the read otherwise fails — either way, callers fall back to running the
@@ -3317,6 +3317,14 @@ export function ensureSchema(): Promise<void> {
       // signature by hand for every single child's report every term.
       await sql`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS signature_data_url TEXT`;
       await sql`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS signature_name TEXT`;
+
+      // Splits the 'admin' role into two tiers: every existing admin account defaults to true
+      // (preserving today's behaviour, where any admin who knows BUDGET_TRACKER_PASSWORD can open
+      // the Budget Tracker) so this never silently locks anyone out. Going forward, an admin
+      // created without this (e.g. the Principal's own login) can reach every other admin page but
+      // is turned away from /admin/budget before it even asks for that password -- see
+      // requireSuperAdmin in lib/current-staff.ts.
+      await sql`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS is_super_admin BOOLEAN NOT NULL DEFAULT true`;
 
       await setSchemaVersion(SCHEMA_VERSION);
     })();

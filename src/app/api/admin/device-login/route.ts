@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
       return res;
     }
 
-    const rows = await sql`SELECT email, role FROM admin_users WHERE id = ${result.accountId}`;
+    const rows = await sql`SELECT email, role, is_super_admin FROM admin_users WHERE id = ${result.accountId}`;
     const user = rows[0];
     if (!user) {
       // Shouldn't happen -- verifyAndRotateDeviceToken already checks the account exists -- but
@@ -60,6 +60,7 @@ export async function GET(req: NextRequest) {
     session.adminUserId = result.accountId;
     session.email = user.email as string;
     session.role = user.role as AdminSessionData['role'];
+    session.isSuperAdmin = user.is_super_admin as boolean;
     await session.save();
 
     const res = NextResponse.redirect(new URL(next, req.url));

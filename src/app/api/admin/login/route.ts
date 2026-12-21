@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
 
   try {
     await ensureSchema();
-    const rows = await sql`SELECT id, email, password_hash, role, is_active FROM admin_users WHERE email = ${email}`;
+    const rows = await sql`SELECT id, email, password_hash, role, is_active, is_super_admin FROM admin_users WHERE email = ${email}`;
     const user = rows[0];
 
     if (!user || !(await bcrypt.compare(password, user.password_hash as string))) {
@@ -40,6 +40,7 @@ export async function POST(req: NextRequest) {
     session.adminUserId = user.id as number;
     session.email = user.email as string;
     session.role = user.role as AdminSessionData['role'];
+    session.isSuperAdmin = user.is_super_admin as boolean;
     await session.save();
 
     // "Remember this device" is automatic, same as the parent/student login flows — the admin

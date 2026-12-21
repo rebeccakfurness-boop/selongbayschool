@@ -3,7 +3,10 @@ import { ensureSchema, sql } from '@/lib/db';
 import { requireAdmin } from '@/lib/current-staff';
 import { z } from 'zod';
 
-const bodySchema = z.object({ isActive: z.boolean() });
+const bodySchema = z.object({ isActive: z.boolean().optional(), isSuperAdmin: z.boolean().optional() }).refine(
+  (d) => d.isActive !== undefined || d.isSuperAdmin !== undefined,
+  { message: 'Nothing to update.' }
+);
 
 /** Deactivate/reactivate rather than delete — a staff account's id is referenced by
  * class_schedule.teacher_id, lesson_plans.teacher_id, and schedule_session_history.changed_by,
@@ -32,15 +35,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // String(...): adminUserId is only ever type-asserted as `number` at login, never actually
   // converted — it's a raw BIGSERIAL string at runtime, same as every id in this codebase. A
   // plain === here would never match and this guard would silently never fire.
-  if (String(id) === String(staff.adminUserId) && !parsed.data.isActive) {
+  if (String(id) === String(staff.adminUserId) && parsed.data.isActive === false) {
     return NextResponse.json({ error: "You can't deactivate your own account." }, { status: 400 });
   }
 
   try {
     await ensureSchema();
-    const rows = await sql`
-      UPDATE admin_users SET is_active = ${parsed.data.isActive} WHERE id = ${id} RETURNING id
-    `;
+    const rows = parsed.data.isSuperAdmin === undefined
+      ? await sql`UPDATE admin_users SET is_active = ${parsed.data.isActive} WHERE id = ${id} RETURNING id`
+      : parsed.data.isActive === undefined
+        ? await sql`UPDATE admin_users SET is_super_admin = ${parsed.data.isSuperAdmin} WHERE id = ${id} RETURNING id`
+        : await sql`
+            UPDATE admin_users SET is_active = ${parsed.data.isActive}, is_super_admin = ${parsed.data.isSuperAdmin}
+            WHERE id = ${id} RETURNING id
+          `;
     if (rows.length === 0) {
       return NextResponse.json({ error: 'Staff account not found.' }, { status: 404 });
     }

@@ -32,9 +32,13 @@ export interface AdminSessionData {
   adminUserId?: number;
   email?: string;
   role?: StaffRole;
-  /** Separate from role — the Budget Tracker is meant for the Principal only, not every admin
-   * account, so it's gated by its own shared password (BUDGET_TRACKER_PASSWORD) on top of the
-   * normal admin login rather than a new staff role. See /admin/budget's layout. */
+  /** From admin_users.is_super_admin — splits the 'admin' role into two tiers. Undefined (a
+   * session created before this field existed) is treated as true in getCurrentStaff, matching
+   * the column's own DEFAULT true. See requireSuperAdmin in lib/current-staff.ts. */
+  isSuperAdmin?: boolean;
+  /** Separate from role/isSuperAdmin — the Budget Tracker is meant for the Principal/super-admin
+   * tier only, so it's gated by its own shared password (BUDGET_TRACKER_PASSWORD) on top of the
+   * normal admin login rather than relying on role alone. See /admin/budget's layout. */
   budgetUnlocked?: boolean;
 }
 

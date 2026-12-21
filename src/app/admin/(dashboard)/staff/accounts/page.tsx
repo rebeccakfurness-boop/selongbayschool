@@ -12,7 +12,7 @@ export default async function StaffAccountsPage() {
 
   const staff = (await sql`
     SELECT
-      au.id, au.email, au.display_name, au.role, au.is_active,
+      au.id, au.email, au.display_name, au.role, au.is_active, au.is_super_admin,
       COALESCE(
         array_agg(ta.class_name) FILTER (WHERE ta.class_name IS NOT NULL),
         ARRAY[]::text[]

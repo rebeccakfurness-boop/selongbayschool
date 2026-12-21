@@ -46,7 +46,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (session.role !== 'admin') {
     const allowed = await canAccessClass(
-      { adminUserId: session.adminUserId, email: session.email!, role: 'teacher' },
+      { adminUserId: session.adminUserId, email: session.email!, role: 'teacher', isSuperAdmin: false },
       child.class_name as string | null
     );
     if (!allowed) {

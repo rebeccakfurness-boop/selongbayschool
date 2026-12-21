@@ -38,7 +38,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (session.adminUserId) {
       authorized =
         session.role === 'admin' ||
-        (await canAccessClass({ adminUserId: session.adminUserId, email: session.email!, role: 'teacher' }, letter.class_name));
+        (await canAccessClass({ adminUserId: session.adminUserId, email: session.email!, role: 'teacher', isSuperAdmin: false }, letter.class_name));
     }
   }
 

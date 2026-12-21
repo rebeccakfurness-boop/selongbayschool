@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getIronSession } from 'iron-session';
 import { cookies } from 'next/headers';
-import { requireAdmin } from '@/lib/current-staff';
+import { requireSuperAdmin } from '@/lib/current-staff';
 import { getSessionOptions, type AdminSessionData } from '@/lib/auth';
 
-/** Second gate on top of the normal admin login — the Budget Tracker is meant for the Principal
- * only, not every admin account, so it's a separate shared password (BUDGET_TRACKER_PASSWORD)
- * rather than a new staff role. Sets budgetUnlocked on the same admin session for its normal
- * 12-hour TTL, so it doesn't need re-entering on every page within that window. */
+/** Second gate on top of the normal admin login (requireSuperAdmin — the Budget Tracker is
+ * meant for the Principal/super-admin tier only, not every admin account) — a separate shared
+ * password (BUDGET_TRACKER_PASSWORD) on top of that again. Sets budgetUnlocked on the same admin
+ * session for its normal 12-hour TTL, so it doesn't need re-entering on every page within that
+ * window. */
 export async function POST(req: NextRequest) {
-  await requireAdmin();
+  await requireSuperAdmin();
 
   let body: unknown;
   try {

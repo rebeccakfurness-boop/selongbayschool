@@ -8,6 +8,11 @@ import { z } from 'zod';
 const createStaffSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email address'),
   role: z.enum(['admin', 'teacher']),
+  // Ignored for role 'teacher' (is_super_admin only matters for the Budget Tracker gate, which is
+  // admin-only to begin with). Defaults to true to match admin_users.is_super_admin's own
+  // DEFAULT, so an admin account created without this field explicitly set still gets the
+  // Budget Tracker access every admin account has always had.
+  isSuperAdmin: z.boolean().optional(),
 });
 
 function generateTempPassword(): string {
@@ -31,7 +36,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid staff account.' }, { status: 400 });
   }
-  const { email, role } = parsed.data;
+  const { email, role, isSuperAdmin } = parsed.data;
 
   try {
     await ensureSchema();
@@ -43,7 +48,9 @@ export async function POST(req: NextRequest) {
     const tempPassword = generateTempPassword();
     const passwordHash = await bcrypt.hash(tempPassword, 10);
     const rows = await sql`
-      INSERT INTO admin_users (email, password_hash, role) VALUES (${email}, ${passwordHash}, ${role}) RETURNING id
+      INSERT INTO admin_users (email, password_hash, role, is_super_admin)
+      VALUES (${email}, ${passwordHash}, ${role}, ${isSuperAdmin ?? true})
+      RETURNING id
     `;
 
     // Shown once in the response only — never stored anywhere else, same as the CLI script.

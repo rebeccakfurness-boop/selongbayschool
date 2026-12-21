@@ -8,6 +8,7 @@ export interface CurrentStaff {
   adminUserId: number;
   email: string;
   role: StaffRole;
+  isSuperAdmin: boolean;
 }
 
 /** Reads the already-authenticated admin session (see src/proxy.ts, which guarantees
@@ -20,6 +21,9 @@ export async function getCurrentStaff(): Promise<CurrentStaff> {
     // Sessions created before the role column existed have no role stored; treat them as admin
     // rather than locking out the account that was already using this app.
     role: session.role ?? 'admin',
+    // Same backward-compat default as admin_users.is_super_admin's own DEFAULT true -- a session
+    // from before this field existed shouldn't suddenly lose Budget Tracker access.
+    isSuperAdmin: session.isSuperAdmin ?? true,
   };
 }
 
@@ -35,12 +39,25 @@ export async function requireAdmin(): Promise<CurrentStaff> {
   return staff;
 }
 
-/** Enforces both gates on the Budget Tracker's API routes (the page layout only stops the UI
- * from rendering — an admin who knows the URL could otherwise still hit the API directly). Throws
- * a plain Error('BUDGET_LOCKED') rather than redirecting, since a route handler returning JSON
- * should give the client a real 403 to show, not a redirect fetch() would just follow silently. */
-export async function requireBudgetUnlocked(): Promise<CurrentStaff> {
+/** Stricter than requireAdmin — the Budget Tracker is restricted to the Principal/super-admin
+ * tier specifically (admin_users.is_super_admin), not every admin account. Redirects a regular
+ * admin (e.g. the School Principal's own login) away before they even reach the Budget Tracker's
+ * password gate, same "send them somewhere sane, not an error page" approach as requireAdmin. */
+export async function requireSuperAdmin(): Promise<CurrentStaff> {
   const staff = await requireAdmin();
+  if (!staff.isSuperAdmin) {
+    redirect('/admin/families');
+  }
+  return staff;
+}
+
+/** Enforces both gates on the Budget Tracker's API routes (the page layout only stops the UI
+ * from rendering — a super-admin who knows the URL could otherwise still hit the API directly).
+ * Throws a plain Error('BUDGET_LOCKED') rather than redirecting, since a route handler returning
+ * JSON should give the client a real 403 to show, not a redirect fetch() would just follow
+ * silently. */
+export async function requireBudgetUnlocked(): Promise<CurrentStaff> {
+  const staff = await requireSuperAdmin();
   const session = await getIronSession<AdminSessionData>(await cookies(), await getSessionOptions());
   if (!session.budgetUnlocked) {
     throw new Error('BUDGET_LOCKED');

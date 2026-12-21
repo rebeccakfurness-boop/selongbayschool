@@ -35,7 +35,7 @@ async function isAuthorized(
   const adminSession = await getIronSession<AdminSessionData>(req, res, await getSessionOptions());
   if (adminSession.adminUserId) {
     if (adminSession.role === 'admin') return true;
-    return canAccessClass({ adminUserId: adminSession.adminUserId, email: adminSession.email!, role: 'teacher' }, className);
+    return canAccessClass({ adminUserId: adminSession.adminUserId, email: adminSession.email!, role: 'teacher', isSuperAdmin: false }, className);
   }
 
   if (!visibleToParent) return false;
