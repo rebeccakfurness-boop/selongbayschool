@@ -4,14 +4,17 @@ export const siteConfig = {
   mission: 'A school in Lombok, built for families who want an exceptional education and time to explore.',
   url: 'https://www.selongbayschool.com',
   contact: {
-    address: 'Dusun Serangan, Selong Belanak, Kec. Praya Bar., Kabupaten Lombok Tengah, Nusa Tenggara Bar. 83572',
+    address: 'Lantis Resto & Bar, Selong Belanak, Kec. Praya Bar., Kabupaten Lombok Tengah, Nusa Tenggara Bar. 83572',
     phone: '+62 821-3826-581',
     phoneHref: 'tel:+628213826581',
     email: 'hello@selongbayschool.com',
     instagram: 'https://www.instagram.com/selongbay_school/',
     facebook: 'https://www.facebook.com/people/Selong-Bay-School/61584318951968/',
     whatsappHref: 'https://wa.me/628213826581',
-    mapQuery: 'Dusun Serangan, Selong Belanak, Kec. Praya Bar., Kabupaten Lombok Tengah, Nusa Tenggara Bar. 83572',
+    // A business-name query rather than a guessed street address -- Google Maps resolves a known
+    // POI name + locality straight to its actual pin, same mapQuery convention as the previous
+    // address (fed into Footer.tsx's `maps?q=<mapQuery>&output=embed` iframe).
+    mapQuery: 'Lantis Resto & Bar, Selong Belanak, Kec. Praya Bar., Kabupaten Lombok Tengah, Nusa Tenggara Bar. 83572',
   },
 };
 
